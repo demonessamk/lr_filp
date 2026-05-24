@@ -64,6 +64,61 @@
         <input v-model="form.senderRole" type="text" placeholder="Например, Студент" required />
       </label>
 
+      <section class="attachments-section">
+        <h2>Приложения к письму</h2>
+        
+
+        <div
+          v-for="(attachment, index) in attachments"
+          :key="attachment.id"
+          class="attachment-card"
+        >
+          <div class="attachment-card__header">
+            <h3>Приложение {{ index + 1 }}</h3>
+            <button
+              v-if="attachments.length > 1"
+              type="button"
+              class="btn-remove"
+              @click="removeAttachment(index)"
+            >
+              Удалить
+            </button>
+          </div>
+
+          <label class="field">
+            <span>Заголовок приложения</span>
+            <input
+              v-model="attachment.title"
+              type="text"
+              placeholder="Например, «Причина отмены лабораторной»"
+            />
+          </label>
+
+          <label class="field">
+            <span>Текст приложения</span>
+            <textarea
+              v-model="attachment.text"
+              rows="4"
+              placeholder="Произвольный текст без изображений"
+            />
+          </label>
+
+          <label class="field">
+            <span>Количество листов</span>
+            <input
+              v-model.number="attachment.pages"
+              type="number"
+              min="1"
+              placeholder="Например, 3"
+            />
+          </label>
+        </div>
+
+        <button type="button" class="btn btn-secondary" @click="addAttachment">
+          + Добавить приложение
+        </button>
+      </section>
+
       <button type="submit" class="btn" :disabled="generating">
         {{ generating ? 'Генерация…' : 'Сгенерировать DOCX' }}
       </button>
@@ -78,6 +133,7 @@ import {
   Document,
   ExternalHyperlink,
   ImageRun,
+  PageBreak,
   Packer,
   Paragraph,
   Table,
@@ -89,12 +145,24 @@ import {
 import { saveAs } from 'file-saver'
 
 
+let attachmentIdCounter = 1
+
+function createAttachment() {
+  return {
+    id: attachmentIdCounter++,
+    title: '',
+    text: '',
+    pages: null,
+  }
+}
+
 export default {
   data() {
     return {
       generating: false,
       logoFile: null,
       logoPreview: null,
+      attachments: [createAttachment()],
       form: {
         fio: '',
         companyName: '',
@@ -108,6 +176,128 @@ export default {
     }
   },
   methods: {
+    addAttachment() {
+      this.attachments.push(createAttachment())
+    },
+
+    removeAttachment(index) {
+      this.attachments.splice(index, 1)
+    },
+
+    getValidAttachments() {
+      return this.attachments.filter(
+        (item) => item.title.trim() || item.text.trim(),
+      )
+    },
+
+    getAttachmentLabel(index, total) {
+      return total === 1 ? 'Приложение' : `Приложение ${index + 1}`
+    },
+
+    formatAttachmentListItem(attachment, index) {
+      let line = `${index + 1}. ${attachment.title.trim()}`
+      const pages = Number(attachment.pages)
+      if (pages > 0) {
+        line += ` на ${pages} л.`
+      }
+      return line
+    },
+
+    textToParagraphs(text, options = {}) {
+      const lines = text.split('\n').map((line) => line.trim())
+      const nonEmpty = lines.filter(Boolean)
+      if (!nonEmpty.length) {
+        return [new Paragraph({ children: [new TextRun({ text: '' })] })]
+      }
+      return nonEmpty.map(
+        (line) =>
+          new Paragraph({
+            alignment: options.alignment ?? AlignmentType.LEFT,
+            spacing: options.spacing,
+            children: [
+              new TextRun({
+                text: line,
+                size: options.size ?? 22,
+                font: 'Times New Roman',
+                bold: options.bold,
+              }),
+            ],
+          }),
+      )
+    },
+
+    buildAttachmentListParagraphs() {
+      const valid = this.getValidAttachments()
+      if (!valid.length) return []
+
+      const paragraphs = [
+        this.leftParagraph('Приложение:', { spacing: { before: 120, after: 80 } }),
+      ]
+
+      valid.forEach((attachment, index) => {
+        paragraphs.push(
+          this.leftParagraph(this.formatAttachmentListItem(attachment, index), {
+            spacing: { after: 60 },
+          }),
+        )
+      })
+
+      return paragraphs
+    },
+
+    buildAttachmentSections() {
+      const valid = this.getValidAttachments()
+      if (!valid.length) return []
+
+      const sections = []
+      const total = valid.length
+
+      valid.forEach((attachment, index) => {
+        const title = attachment.title.trim()
+        const text = attachment.text.trim()
+        const block = [
+          new Paragraph({ children: [new PageBreak()] }),
+          this.rightParagraph(this.getAttachmentLabel(index, total), { after: 200 }),
+        ]
+
+        if (title) {
+          block.push(
+            ...this.textToParagraphs(title, {
+              alignment: AlignmentType.CENTER,
+              bold: true,
+              spacing: { after: 200 },
+            }),
+          )
+        }
+
+        if (text) {
+          block.push(
+            ...this.textToParagraphs(text, {
+              spacing: { after: 120 },
+            }),
+          )
+        }
+
+        sections.push(...block)
+      })
+
+      return sections
+    },
+
+    rightParagraph(text, spacing = {}) {
+      return new Paragraph({
+        alignment: AlignmentType.RIGHT,
+        spacing,
+        children: [
+          new TextRun({
+            text,
+            size: 22,
+            font: 'Times New Roman',
+          }),
+        ],
+      })
+    },
+
     onLogoChange(event) {
       const file = event.target.files?.[0]
       if (this.logoPreview) {
@@ -238,7 +428,7 @@ export default {
         ], { after: 80 }),
         this.centeredParagraph([
           new TextRun({
-            text: `Телефон ${this.form.phone}, факс ${this.form.phone}`,
+            text: `Телефон ${this.form.phone}`,
             size: 20,
             font: 'Times New Roman',
           }),
@@ -307,7 +497,8 @@ export default {
             }),
           ],
         }),
-        this.leftParagraph(this.form.content, { spacing: { after: 400 } }),
+        this.leftParagraph(this.form.content, { spacing: { after: 200 } }),
+        ...this.buildAttachmentListParagraphs(),
         this.borderlessTable([
           new TableRow({
             children: [
@@ -366,6 +557,7 @@ export default {
             ],
           }),
         ]),
+        ...this.buildAttachmentSections(),
       )
 
       return new Document({
@@ -466,5 +658,65 @@ h1 {
 .btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.btn-secondary {
+  background: #e5e7eb;
+  color: #1a1a1a;
+}
+
+.btn-secondary:hover {
+  background: #d1d5db;
+}
+
+.attachments-section {
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.attachments-section h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.5rem;
+}
+
+.hint {
+  margin: 0 0 1rem;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.attachment-card {
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+}
+
+.attachment-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.attachment-card__header h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.btn-remove {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #dc2626;
+  border-radius: 4px;
+  background: #fff;
+  color: #dc2626;
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-remove:hover {
+  background: #fef2f2;
 }
 </style>

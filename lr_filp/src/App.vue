@@ -1,14 +1,8 @@
 <template>
   <div class="page">
-    <header class="page-header">
-      <h1>Генератор официального письма</h1>
-      <p class="page-header__subtitle">
-        Заполните разделы слева — справа отображается предпросмотр письма в реальном времени.
-      </p>
-    </header>
+    <h1>Генератор официального письма</h1>
 
-    <div class="layout">
-      <form class="editor" @submit.prevent="generateDocx" novalidate>
+    <form class="form" @submit.prevent="generateDocx" novalidate>
         <div v-if="showValidationSummary" class="alert" role="alert">
           <strong>Исправьте ошибки перед генерацией:</strong>
           <ul>
@@ -16,12 +10,12 @@
           </ul>
         </div>
 
-        <fieldset class="section section--org">
-          <legend class="section__title">
-            <span class="section__badge">1</span>
-            Организация (шапка письма)
-          </legend>
-          <p class="section__hint">Логотип, название компании и контакты в верхней части документа.</p>
+
+
+
+        <div class="section">
+          <h2 class="section-title">Организация</h2>
+          <div class="hint">Логотип, название компании и контакты в верхней части документа.</div>
 
           <label class="field" :class="fieldClass('logo')">
             <span>Логотип</span>
@@ -40,7 +34,7 @@
             <span v-if="fieldError('companyName')" class="field-error">{{ fieldError('companyName') }}</span>
           </label>
 
-          <div class="field-row">
+          <div class="row">
             <label class="field" :class="fieldClass('phone')">
               <span>Телефон <em class="req">*</em></span>
               <input
@@ -63,14 +57,14 @@
               <span v-if="fieldError('email')" class="field-error">{{ fieldError('email') }}</span>
             </label>
           </div>
-        </fieldset>
+        </div>
 
-        <fieldset class="section section--recipient">
-          <legend class="section__title">
-            <span class="section__badge">2</span>
-            Получатель
-          </legend>
-          <p class="section__hint">Каждая строка — отдельная строка в правом блоке адресата (должность, организация, ФИО).</p>
+
+
+
+        <div class="section">
+          <h2 class="section-title">Получатель</h2>
+          <div class="hint">Каждая строка — отдельная строка в правом блоке адресата (должность, организация, ФИО).</div>
 
           <label class="field" :class="fieldClass('recipient')">
             <span>Кому отправляется <em class="req">*</em></span>
@@ -82,14 +76,14 @@
             />
             <span v-if="fieldError('recipient')" class="field-error">{{ fieldError('recipient') }}</span>
           </label>
-        </fieldset>
+        </div>
 
-        <fieldset class="section section--body">
-          <legend class="section__title">
-            <span class="section__badge">3</span>
-            Текст письма
-          </legend>
-          <p class="section__hint">Тема, обращение, основной текст и перечень приложений в теле письма.</p>
+
+
+
+        <div class="section">
+          <h2 class="section-title">Текст письма</h2>
+          <div class="hint">Тема, обращение, основной текст и перечень приложений в теле письма.</div>
 
           <label class="field" :class="fieldClass('subject')">
             <span>Тема письма <em class="req">*</em></span>
@@ -112,16 +106,16 @@
             />
             <span v-if="fieldError('content')" class="field-error">{{ fieldError('content') }}</span>
           </label>
-        </fieldset>
+        </div>
 
-        <fieldset class="section section--sender">
-          <legend class="section__title">
-            <span class="section__badge">4</span>
-            Отправитель (подпись)
-          </legend>
-          <p class="section__hint">Должность и ФИО в нижней части письма.</p>
 
-          <div class="field-row">
+
+
+        <div class="section">
+          <h2 class="section-title">Отправитель</h2>
+          <div class="hint">Должность и ФИО в нижней части письма.</div>
+
+          <div class="row">
             <label class="field" :class="fieldClass('senderRole')">
               <span>Должность <em class="req">*</em></span>
               <input
@@ -144,16 +138,14 @@
               <span v-if="fieldError('fio')" class="field-error">{{ fieldError('fio') }}</span>
             </label>
           </div>
-        </fieldset>
+        </div>
 
-        <fieldset class="section section--attachments">
-          <legend class="section__title">
-            <span class="section__badge">5</span>
-            Приложения
-          </legend>
-          <p class="section__hint">
-            Необязательно.
-          </p>
+
+
+
+        <div class="section">
+          <h2 class="section-title">Приложения</h2>
+          <div class="hint">Необязательно.</div>
 
           <div
             v-for="(attachment, index) in attachments"
@@ -182,7 +174,7 @@
               <textarea v-model="attachment.text" rows="3" placeholder="Текст без изображений" />
             </label>
 
-            <label class="field field--compact">
+            <label class="field">
               <span>Количество листов</span>
               <input v-model.number="attachment.pages" type="number" min="1" placeholder="Например, 3" />
             </label>
@@ -191,71 +183,18 @@
           <button type="button" class="btn btn-secondary" @click="addAttachment">
             + Добавить приложение
           </button>
-        </fieldset>
+        </div>
 
-        <div class="form-actions">
+
+
+
+        <div class="form-actions" style="margin-bottom: 100px;">
           <button type="submit" class="btn btn-primary" :disabled="generating">
-            {{ generating ? 'Генерация…' : 'Сгенерировать DOCX' }}
+            {{ generating ? 'Генерация…' : 'Сгенерировать' }}
           </button>
         </div>
+
       </form>
-
-      <aside class="preview-panel" aria-label="Предпросмотр письма">
-        <h2 class="preview-panel__title">Предпросмотр</h2>
-        <div class="preview-doc">
-          <div v-if="logoPreview" class="preview-doc__logo-wrap">
-            <img :src="logoPreview" alt="" class="preview-doc__logo" />
-          </div>
-          <p v-else class="preview-placeholder preview-doc__logo-placeholder">Логотип не загружен</p>
-
-          <p class="preview-doc__company">{{ previewCompanyName }}</p>
-          <p class="preview-doc__contacts">Телефон {{ previewPhone }}</p>
-          <p class="preview-doc__contacts">
-            E-mail:
-            <a v-if="form.email.trim()" :href="'mailto:' + form.email.trim()">{{ form.email }}</a>
-            <span v-else class="preview-placeholder">—</span>
-          </p>
-
-          <div class="preview-doc__meta">
-            <div class="preview-doc__meta-left">От {{ previewDate }}</div>
-            <div class="preview-doc__meta-right">
-              <p v-for="(line, i) in previewRecipientLines" :key="i">{{ line }}</p>
-              <p v-if="!previewRecipientLines.length" class="preview-placeholder">Адресат не указан</p>
-            </div>
-          </div>
-
-          <p class="preview-doc__subject">{{ previewSubject }}</p>
-          <p class="preview-doc__salutation">{{ previewSalutation }}</p>
-          <p class="preview-doc__content">{{ previewContent }}</p>
-
-          <div v-if="previewAttachmentList.length" class="preview-doc__attach-list">
-            <p><strong>Приложение:</strong></p>
-            <ol>
-              <li v-for="(item, i) in previewAttachmentList" :key="i">{{ item }}</li>
-            </ol>
-          </div>
-
-          <div class="preview-doc__signature">
-            <span>{{ previewSenderRole }}</span>
-            <span>{{ previewFio }}</span>
-          </div>
-          <p class="preview-doc__sign-line">Подпись _______________________</p>
-
-          <template v-if="previewAttachmentPages.length">
-            <div
-              v-for="page in previewAttachmentPages"
-              :key="page.id"
-              class="preview-doc__attachment-page"
-            >
-              <hr class="preview-doc__page-break" />
-              <p class="preview-doc__attach-label">{{ page.label }}</p>
-              <p v-if="page.title" class="preview-doc__attach-title">{{ page.title }}</p>
-              <p v-for="(line, j) in page.textLines" :key="j" class="preview-doc__attach-text">{{ line }}</p>
-            </div>
-          </template>
-        </div>
-      </aside>
-    </div>
   </div>
 </template>
 
@@ -316,53 +255,6 @@ export default {
     showValidationSummary() {
       return this.submitted && Object.keys(this.validationErrors).length > 0
     },
-    previewDate() {
-      return this.formatDate(new Date())
-    },
-    previewCompanyName() {
-      return this.form.companyName.trim() || 'Название компании'
-    },
-    previewPhone() {
-      return this.form.phone.trim() || '—'
-    },
-    previewSubject() {
-      const text = this.getSubjectText()
-      return text || 'О …'
-    },
-    previewContent() {
-      return this.form.content.trim() || 'Текст письма…'
-    },
-    previewSalutation() {
-      const name = this.getSalutationName()
-      return name ? `Уважаемый ${name},` : 'Уважаемый …,'
-    },
-    previewRecipientLines() {
-      return this.getRecipientLines()
-    },
-    previewSenderRole() {
-      return this.form.senderRole.trim() || 'Должность'
-    },
-    previewFio() {
-      return this.form.fio.trim() || 'ФИО отправителя'
-    },
-    previewAttachmentList() {
-      return this.getValidAttachments().map((att, index) =>
-        this.formatAttachmentListItem(att, index),
-      )
-    },
-    previewAttachmentPages() {
-      const valid = this.getValidAttachments()
-      const total = valid.length
-      return valid.map((att, index) => ({
-        id: att.id,
-        label: this.getAttachmentLabel(index, total),
-        title: att.title.trim(),
-        textLines: att.text
-          .split('\n')
-          .map((l) => l.trim())
-          .filter(Boolean),
-      }))
-    },
   },
   methods: {
     touchField(name) {
@@ -371,7 +263,7 @@ export default {
     },
 
     fieldClass(name) {
-      return { 'field--error': !!this.fieldError(name) }
+      return { 'error-input': !!this.fieldError(name) }
     },
 
     fieldError(name) {
@@ -414,7 +306,7 @@ export default {
 
     scrollToFirstError() {
       this.$nextTick(() => {
-        const el = document.querySelector('.field--error')
+        const el = document.querySelector('.error-input')
         el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
       })
     },
@@ -854,156 +746,89 @@ export default {
 </script>
 
 <style>
-* {
-  box-sizing: border-box;
-}
-
 body {
   margin: 0;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background: #eef1f5;
-  color: #1a1a1a;
+  font-family: 'Montserrat';
+  background: #fdfbff;
+  color: #1f1a23;
 }
 
 .page {
-  max-width: 1280px;
+  max-width: 900px;
   margin: 0 auto;
-  padding: 1.5rem 1rem 2.5rem;
+  padding: 16px;
 }
 
-.page-header {
-  margin-bottom: 1.25rem;
-}
-
-.page-header h1 {
-  font-size: 1.5rem;
-  margin: 0 0 0.35rem;
-}
-
-.page-header__subtitle {
-  margin: 0;
-  color: #555;
-  font-size: 0.95rem;
-}
-
-.layout {
-  display: grid;
-  grid-template-columns: minmax(320px, 1fr) minmax(300px, 420px);
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.editor {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+h1 {
+  margin: 0 0 16px;
+  font-size: 24px;
+  text-align: center;
+  color: #1f1a23;
+  font-weight: 600;
 }
 
 .section {
-  margin: 0;
-  padding: 1.25rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  display: grid;
   background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  border-radius: 20px;
+  padding: 20px;
+  margin-bottom: 20px;
+  border: 1px solid #e5e7eb;
 }
 
-.section--org {
-  border-top: 3px solid #3b82f6;
-}
-
-.section--recipient {
-  border-top: 3px solid #8b5cf6;
-}
-
-.section--body {
-  border-top: 3px solid #10b981;
-}
-
-.section--sender {
-  border-top: 3px solid #f59e0b;
-}
-
-.section--attachments {
-  border-top: 3px solid #64748b;
-}
-
-.section__title {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 1.05rem;
+.section-title {
+  margin: 0 0 8px;
+  font-size: 20px;
   font-weight: 600;
-  padding: 0 0.25rem;
-  margin-bottom: 0.25rem;
+  color: #1f1a23;
 }
 
-.section__badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: #1e293b;
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 700;
+.hint {
+  color: #6b7280;
+  font-size: 12px;
+  margin-bottom: 10px;
 }
 
-.section__hint {
-  margin: 0 0 1rem;
-  font-size: 0.85rem;
-  color: #64748b;
+label {
+  display: block;
+  margin-bottom: 10px;
 }
 
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  font-size: 0.9rem;
-  margin-bottom: 0.85rem;
-}
-
-.field--compact {
-  max-width: 140px;
-}
-
-.field-row {
+  margin-bottom: 10px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+  
 }
 
-.field-row .field {
+input,
+textarea {
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+}
+
+.row label {
+  flex: 1;
   margin-bottom: 0;
 }
 
-.field input,
-.field textarea {
-  padding: 0.5rem 0.65rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  font: inherit;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.field input:focus,
-.field textarea:focus {
-  outline: none;
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
-}
-
-.field--error input,
-.field--error textarea {
+.error-input input,
+.error-input textarea {
   border-color: #dc2626;
   background: #fef2f2;
 }
 
 .field-error {
-  font-size: 0.8rem;
+  margin-top: 4px;
+  font-size: 12px;
   color: #dc2626;
+  display: block;
 }
 
 .req {
@@ -1012,49 +837,39 @@ body {
 }
 
 .alert {
-  padding: 0.85rem 1rem;
   background: #fef2f2;
   border: 1px solid #fecaca;
-  border-radius: 8px;
-  color: #991b1b;
-  font-size: 0.9rem;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
 }
 
 .alert ul {
-  margin: 0.5rem 0 0;
-  padding-left: 1.25rem;
-}
-
-.logo-preview {
-  max-width: 160px;
-  max-height: 100px;
-  margin-top: 0.35rem;
-  object-fit: contain;
+  margin: 8px 0 0 18px;
 }
 
 .form-actions {
-  position: sticky;
-  bottom: 0.75rem;
-  padding: 0.75rem 0;
+  margin-top: 10px;
 }
 
 .btn {
-  padding: 0.65rem 1rem;
+  padding: 10px 14px;
   border: none;
-  border-radius: 6px;
+  border-radius: 10px;
   font: inherit;
   cursor: pointer;
+  font-weight: 600;
 }
 
 .btn-primary {
   width: 100%;
-  background: #2563eb;
+  background: #900ed1;
   color: #fff;
-  font-weight: 600;
 }
 
-.btn-primary:hover:not(:disabled) {
-  background: #1d4ed8;
+.btn-secondary {
+  background: #e5e7eb;
+  color: #111;
 }
 
 .btn-primary:disabled {
@@ -1062,211 +877,41 @@ body {
   cursor: not-allowed;
 }
 
-.btn-secondary {
-  background: #e2e8f0;
-  color: #1e293b;
-}
-
-.btn-secondary:hover {
-  background: #cbd5e1;
-}
-
 .attachment-card {
-  padding: 1rem;
-  margin-bottom: 0.85rem;
+  padding: 12px;
+  margin-bottom: 12px;
   background: #f8fafc;
   border: 1px dashed #cbd5e1;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .attachment-card__header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.5rem;
+  margin-bottom: 10px;
 }
 
 .attachment-card__header h3 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 14px;
 }
 
 .btn-remove {
-  padding: 0.3rem 0.6rem;
+  padding: 6px 10px;
   border: 1px solid #dc2626;
-  border-radius: 4px;
+  border-radius: 8px;
   background: #fff;
   color: #dc2626;
-  font: inherit;
-  font-size: 0.85rem;
   cursor: pointer;
-}
-
-.btn-remove:hover {
-  background: #fef2f2;
-}
-
-/* Preview panel */
-.preview-panel {
-  position: sticky;
-  top: 1rem;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
-}
-
-.preview-panel__title {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  font-size: 0.95rem;
   font-weight: 600;
-  background: #1e293b;
-  color: #fff;
 }
 
-.preview-doc {
-  padding: 1.25rem 1rem 1.5rem;
-  font-family: 'Times New Roman', Times, serif;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: #111;
-  max-height: calc(100vh - 5rem);
-  overflow-y: auto;
-}
-
-.preview-doc__logo-wrap {
-  text-align: center;
-  margin-bottom: 0.5rem;
-}
-
-.preview-doc__logo {
-  max-width: 140px;
-  max-height: 85px;
+.logo-preview {
+  max-width: 180px;
+  max-height: 110px;
+  display: block;
+  margin-top: 8px;
   object-fit: contain;
-}
-
-.preview-doc__logo-placeholder {
-  text-align: center;
-  font-size: 0.75rem;
-  margin-bottom: 0.5rem;
-}
-
-.preview-doc__company {
-  text-align: center;
-  font-weight: bold;
-  margin: 0 0 0.25rem;
-}
-
-.preview-doc__contacts {
-  text-align: center;
-  margin: 0 0 0.15rem;
-  font-size: 0.72rem;
-}
-
-.preview-doc__contacts a {
-  color: #0563c1;
-}
-
-.preview-doc__meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1rem;
-  font-size: 0.78rem;
-}
-
-.preview-doc__meta-right {
-  text-align: right;
-}
-
-.preview-doc__meta-right p {
-  margin: 0 0 0.15rem;
-}
-
-.preview-doc__subject {
-  text-align: center;
-  font-weight: normal;
-  margin: 1rem 0 0.75rem;
-}
-
-.preview-doc__salutation {
-  text-align: center;
-  margin: 0 0 0.75rem;
-}
-
-.preview-doc__content {
-  text-align: left;
-  margin: 0 0 0.75rem;
-  white-space: pre-wrap;
-}
-
-.preview-doc__attach-list {
-  margin: 0.5rem 0 0.75rem;
-  font-size: 0.78rem;
-}
-
-.preview-doc__attach-list ol {
-  margin: 0.25rem 0 0;
-  padding-left: 1.25rem;
-}
-
-.preview-doc__signature {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.75rem;
-  font-size: 0.78rem;
-}
-
-.preview-doc__sign-line {
-  margin: 0.35rem 0 0;
-  font-size: 0.78rem;
-}
-
-.preview-doc__page-break {
-  border: none;
-  border-top: 1px dashed #94a3b8;
-  margin: 1rem 0 0.75rem;
-}
-
-.preview-doc__attach-label {
-  text-align: right;
-  font-weight: normal;
-  margin: 0 0 0.5rem;
-}
-
-.preview-doc__attach-title {
-  text-align: center;
-  font-weight: bold;
-  margin: 0 0 0.5rem;
-}
-
-.preview-doc__attach-text {
-  margin: 0 0 0.25rem;
-  white-space: pre-wrap;
-}
-
-.preview-placeholder {
-  color: #94a3b8;
-  font-style: italic;
-}
-
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-
-  .preview-panel {
-    position: static;
-  }
-
-  .field-row {
-    grid-template-columns: 1fr;
-  }
-
-  .form-actions {
-    position: static;
-  }
 }
 </style>
